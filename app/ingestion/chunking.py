@@ -1,54 +1,145 @@
-import tiktoken
+from functools import lru_cache
+from typing import TYPE_CHECKING
 
-from app.core.config import settings
 from app.core.logging import logger
 
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
-def split_text(text: str, chunk_size: int, chunk_overlap: int) -> list[str]:
 
-    # Use tiktoken for token counting
-    encoding = tiktoken.get_encoding("cl100k_base")  # GPT-3.5/4 encoding
+@lru_cache(maxsize=1)
+def _get_embedding_model() -> "SentenceTransformer":
+    from sentence_transformers import SentenceTransformer
 
-    tokens = encoding.encode(text)
+    from app.core.config import settings
+
+    return SentenceTransformer(settings.EMBEDDING_MODEL)
+
+
+def split_text(
+    text: str,
+    chunk_size: int,
+    chunk_overlap: int,
+    *,
+    model: "SentenceTransformer | None" = None,
+) -> list[str]:
+    """Split original text within the embedding model's token capacity."""
+
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+
+    if chunk_overlap < 0:
+        raise ValueError("chunk_overlap cannot be negative")
+
+    if chunk_overlap >= chunk_size:
+        raise ValueError("chunk_overlap must be smaller than chunk_size")
+
+    if not text.strip():
+        return []
+
+    if model is None:
+        model = _get_embedding_model()
+
+    tokenizer = model.tokenizer
+
+    special_tokens = tokenizer.num_special_tokens_to_add(pair=False)
+    capacity = model.max_seq_length - special_tokens
+
+    if capacity <= 0:
+        raise ValueError("Invalid embedding model token capacity")
+
+    effective_size = min(chunk_size, capacity)
+
+    if chunk_overlap >= effective_size:
+        raise ValueError("chunk_overlap must be smaller than the effective chunk size")
+
+    encoded = tokenizer(
+        text,
+        add_special_tokens=False,
+        truncation=False,
+        return_offsets_mapping=True,
+        verbose=False,
+    )
+
+    offsets = encoded["offset_mapping"]
+
+    if not offsets:
+        return []
+
     chunks = []
     start = 0
 
-    while start < len(tokens):
-        end = min(start + chunk_size, len(tokens))
-        chunk_tokens = tokens[start:end]
-        chunk_text = encoding.decode(chunk_tokens)
-        chunks.append(chunk_text)
+    while start < len(offsets):
+        end = min(start + effective_size, len(offsets))
 
-        if end == len(tokens):
+        char_start = 0 if start == 0 else offsets[start][0]
+
+        while end > start:
+            char_end = len(text) if end == len(offsets) else offsets[end][0]
+
+            chunk = text[char_start:char_end]
+
+            token_ids = tokenizer.encode(
+                chunk,
+                add_special_tokens=False,
+                truncation=False,
+                verbose=False,
+            )
+
+            if len(token_ids) <= effective_size and chunk.strip():
+                break
+
+            end -= 1
+
+        if end <= start:
+            raise ValueError("Unable to create a valid chunk")
+
+        chunks.append(chunk)
+
+        if end == len(offsets):
             break
 
-        # Move start with overlap
-        start = end - chunk_overlap
+        next_start = end - chunk_overlap
+
+        if next_start <= start:
+            raise ValueError("Chunking cannot advance with this overlap")
+
+        start = next_start
 
     return chunks
 
 
-def chunk_documents(documents: list[dict]) -> list[dict]:
+def chunk_documents(
+    documents: list[dict],
+    *,
+    model: "SentenceTransformer | None" = None,
+) -> list[dict]:
+    """Chunk documents while preserving their metadata."""
 
-    logger.info("Starting document chunking")
+    from app.core.config import settings
 
-    chunk_size = settings.CHUNK_SIZE
-    chunk_overlap = settings.CHUNK_OVERLAP
+    logger.info("Starting tokenizer-aware document chunking")
 
     chunked_docs = []
-    global_chunk_id = 0
 
     for doc in documents:
-        text = doc["text"]
-        metadata = doc["metadata"]
-
-        chunks = split_text(text, chunk_size, chunk_overlap)
+        chunks = split_text(
+            doc["text"],
+            settings.CHUNK_SIZE,
+            settings.CHUNK_OVERLAP,
+            model=model,
+        )
 
         for chunk in chunks:
             chunked_docs.append(
-                {"text": chunk, "metadata": {**metadata, "chunk_id": global_chunk_id}}
+                {
+                    "text": chunk,
+                    "metadata": {
+                        **doc["metadata"],
+                        "chunk_id": len(chunked_docs),
+                    },
+                }
             )
-            global_chunk_id += 1
 
     logger.info(f"Created {len(chunked_docs)} chunks")
 

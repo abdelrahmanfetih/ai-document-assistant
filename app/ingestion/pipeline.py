@@ -20,7 +20,10 @@ class IngestionPipeline:
         docs = load_document(file_path)
 
         # Step 2: Chunk document
-        chunks = chunk_documents(docs)
+        chunks = chunk_documents(
+            docs,
+            model=self.vectordb.embedding_model,
+        )
 
         # Step 3: Enrich metadata
         enriched_chunks = enrich_metadata(chunks)
