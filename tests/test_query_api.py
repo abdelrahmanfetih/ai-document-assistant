@@ -1,21 +1,27 @@
-from unittest.mock import patch
+from unittest.mock import Mock
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from app.api.dependencies import get_query_handler
+from app.main import app
 
 
 @pytest.fixture
-def api_client():
-    with patch("app.services.rag_service.RAGService"):
-        from app.api import routes
+def api_client(monkeypatch):
+    mock_handler = Mock()
 
-    with patch.object(routes, "rag_service") as mock_service:
-        app = FastAPI()
-        app.include_router(routes.router, prefix="/api/v1")
+    def override_handler():
+        return mock_handler
 
-        with TestClient(app) as client:
-            yield client, mock_service
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_query_handler,
+        override_handler,
+    )
+
+    with TestClient(app) as client:
+        yield client, mock_handler
 
 
 @pytest.mark.parametrize(
@@ -29,7 +35,7 @@ def api_client():
     ],
 )
 def test_invalid_query_returns_422(api_client, payload):
-    client, mock_service = api_client
+    client, mock_handler = api_client
 
     response = client.post(
         "/api/v1/query",
@@ -37,13 +43,13 @@ def test_invalid_query_returns_422(api_client, payload):
     )
 
     assert response.status_code == 422
-    mock_service.query.assert_not_called()
+    mock_handler.assert_not_called()
 
 
 def test_valid_query_returns_200(api_client):
-    client, mock_service = api_client
+    client, mock_handler = api_client
 
-    mock_service.query.return_value = "The RUL cap is 125 cycles."
+    mock_handler.return_value = "The RUL cap is 125 cycles."
 
     response = client.post(
         "/api/v1/query",
@@ -51,19 +57,15 @@ def test_valid_query_returns_200(api_client):
     )
 
     assert response.status_code == 200
-    assert response.json() == {
-        "answer": "The RUL cap is 125 cycles."
-    }
+    assert response.json() == {"answer": "The RUL cap is 125 cycles."}
 
-    mock_service.query.assert_called_once_with(
-        "What is the RUL cap?"
-    )
+    mock_handler.assert_called_once_with("What is the RUL cap?")
 
 
 def test_query_is_normalized(api_client):
-    client, mock_service = api_client
+    client, mock_handler = api_client
 
-    mock_service.query.return_value = "Example answer"
+    mock_handler.return_value = "Example answer"
 
     response = client.post(
         "/api/v1/query",
@@ -71,5 +73,21 @@ def test_query_is_normalized(api_client):
     )
 
     assert response.status_code == 200
+    mock_handler.assert_called_once_with("Explain RAG")
 
-    mock_service.query.assert_called_once_with("Explain RAG")
+
+def test_internal_error_is_not_exposed(api_client):
+    client, mock_handler = api_client
+
+    mock_handler.side_effect = RuntimeError("Internal database connection failed")
+
+    response = client.post(
+        "/api/v1/query",
+        json={"query": "What is AI?"},
+    )
+
+    assert response.status_code == 500
+
+    assert response.json() == {"detail": "Unable to process the document query."}
+
+    assert "Internal database" not in response.text
