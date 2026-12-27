@@ -1,11 +1,10 @@
-from app.retrieval.retriever import Retriever
+from app.core.logging import logger
 from app.llm.llm_client import LLMClient
 from app.llm.prompt_templates import build_rag_prompt
-from app.core.logging import logger
+from app.retrieval.retriever import Retriever
 
 
 class RAGService:
-
     def __init__(self):
 
         logger.info("Initializing RAG service")

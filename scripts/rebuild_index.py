@@ -1,9 +1,10 @@
 import shutil
 from pathlib import Path
 
-from app.ingestion.pipeline import IngestionPipeline
-from app.core.logging import logger
 from app.core.config import settings
+from app.core.logging import logger
+from app.ingestion.pipeline import IngestionPipeline
+
 
 def rebuild_index():
     logger.info("Rebuilding vector index")
@@ -24,6 +25,7 @@ def rebuild_index():
             pipeline.ingest_document(str(file))
 
     logger.info("Index rebuild complete")
+
 
 if __name__ == "__main__":
     rebuild_index()

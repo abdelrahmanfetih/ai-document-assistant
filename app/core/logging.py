@@ -1,6 +1,7 @@
-from loguru import logger
-import sys
 import os
+import sys
+
+from loguru import logger
 
 
 def setup_logger():
@@ -37,14 +38,11 @@ def setup_logger():
         retention="7 days",
         compression="zip",
         level="INFO",
-        format=(
-            "{time:YYYY-MM-DD HH:mm:ss} | {level} | "
-            "{name}:{function}:{line} | {message}"
-        ),
+        format=("{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{function}:{line} | {message}"),
     )
 
     return logger
 
 
 # Global logger instance
-logger = setup_logger()
+setup_logger()

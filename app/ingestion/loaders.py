@@ -1,12 +1,12 @@
 from pathlib import Path
-from typing import List, Dict
-from pypdf import PdfReader
+
 import docx
+from pypdf import PdfReader
 
 from app.core.logging import logger
 
 
-def load_txt(file_path: str) -> List[Dict]:
+def load_txt(file_path: str) -> list[dict]:
     """Load TXT document."""
 
     logger.info(f"Loading TXT file: {file_path}")
@@ -16,17 +16,12 @@ def load_txt(file_path: str) -> List[Dict]:
     with open(file_path, "r", encoding="utf-8") as f:
         text = f.read()
 
-    documents.append({
-        "text": text,
-        "metadata": {
-            "source": Path(file_path).name
-        }
-    })
+    documents.append({"text": text, "metadata": {"source": Path(file_path).name}})
 
     return documents
 
 
-def load_pdf(file_path: str) -> List[Dict]:
+def load_pdf(file_path: str) -> list[dict]:
     """Load PDF document page by page."""
 
     logger.info(f"Loading PDF file: {file_path}")
@@ -35,21 +30,16 @@ def load_pdf(file_path: str) -> List[Dict]:
     reader = PdfReader(file_path)
 
     for page_number, page in enumerate(reader.pages):
-
         text = page.extract_text()
 
-        documents.append({
-            "text": text,
-            "metadata": {
-                "source": Path(file_path).name,
-                "page": page_number + 1
-            }
-        })
+        documents.append(
+            {"text": text, "metadata": {"source": Path(file_path).name, "page": page_number + 1}}
+        )
 
     return documents
 
 
-def load_docx(file_path: str) -> List[Dict]:
+def load_docx(file_path: str) -> list[dict]:
     """Load DOCX document."""
 
     logger.info(f"Loading DOCX file: {file_path}")
@@ -64,17 +54,12 @@ def load_docx(file_path: str) -> List[Dict]:
 
     text = "\n".join(full_text)
 
-    documents.append({
-        "text": text,
-        "metadata": {
-            "source": Path(file_path).name
-        }
-    })
+    documents.append({"text": text, "metadata": {"source": Path(file_path).name}})
 
     return documents
 
 
-def load_document(file_path: str) -> List[Dict]:
+def load_document(file_path: str) -> list[dict]:
 
     suffix = Path(file_path).suffix.lower()
 

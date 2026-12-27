@@ -1,21 +1,19 @@
 import uuid
-from datetime import datetime
-from typing import List, Dict
+from datetime import UTC, datetime
 
 from app.core.logging import logger
 
 
-def enrich_metadata(chunks: List[Dict]) -> List[Dict]:
+def enrich_metadata(chunks: list[dict]) -> list[dict]:
 
     logger.info("Adding metadata to chunks")
 
     document_id = str(uuid.uuid4())
-    ingestion_time = datetime.utcnow().isoformat()
+    ingestion_time = datetime.now(UTC).isoformat()
 
     enriched_chunks = []
 
     for chunk in chunks:
-
         metadata = chunk["metadata"]
 
         source = metadata.get("source", "")
@@ -26,13 +24,10 @@ def enrich_metadata(chunks: List[Dict]) -> List[Dict]:
             **metadata,
             "document_id": document_id,
             "file_type": file_type,
-            "ingestion_time": ingestion_time
+            "ingestion_time": ingestion_time,
         }
 
-        enriched_chunks.append({
-            "text": chunk["text"],
-            "metadata": new_metadata
-        })
+        enriched_chunks.append({"text": chunk["text"], "metadata": new_metadata})
 
     logger.info(f"Metadata enrichment complete for document {document_id}")
 

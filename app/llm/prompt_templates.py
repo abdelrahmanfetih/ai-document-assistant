@@ -1,7 +1,4 @@
-from typing import List
-
-
-def build_rag_prompt(query: str, contexts: List[str]) -> str:
+def build_rag_prompt(query: str, contexts: list[str]) -> str:
 
     context_text = "\n\n".join(contexts)
 
