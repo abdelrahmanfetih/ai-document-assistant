@@ -1,12 +1,9 @@
-from typing import List, Dict
-
-from app.vectorstore.vectordb import VectorDB
 from app.core.config import settings
 from app.core.logging import logger
+from app.vectorstore.vectordb import VectorDB
 
 
 class Retriever:
-
     def __init__(self):
 
         logger.info("Initializing retriever")
@@ -14,14 +11,11 @@ class Retriever:
         self.vectordb = VectorDB()
         self.top_k = settings.TOP_K
 
-    def retrieve(self, query: str) -> List[Dict]:
+    def retrieve(self, query: str) -> list[dict]:
 
         logger.info(f"Retrieving documents for query: {query}")
 
-        results = self.vectordb.similarity_search(
-            query,
-            top_k=self.top_k
-        )
+        results = self.vectordb.similarity_search(query, top_k=self.top_k)
 
         documents = results["documents"][0]
         metadatas = results["metadatas"][0]
@@ -29,11 +23,7 @@ class Retriever:
         retrieved_chunks = []
 
         for doc, meta in zip(documents, metadatas):
-
-            retrieved_chunks.append({
-                "text": doc,
-                "metadata": meta
-            })
+            retrieved_chunks.append({"text": doc, "metadata": meta})
 
         logger.info(f"Retrieved {len(retrieved_chunks)} chunks")
 

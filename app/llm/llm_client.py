@@ -1,11 +1,10 @@
+import ollama
+
 from app.core.config import settings
 from app.core.logging import logger
 
-import ollama
-
 
 class LLMClient:
-
     def __init__(self):
 
         logger.info("Initializing LLM client")
@@ -16,14 +15,6 @@ class LLMClient:
 
         logger.info("Sending prompt to LLM")
 
-        response = ollama.chat(
-            model=self.model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
-        )
+        response = ollama.chat(model=self.model, messages=[{"role": "user", "content": prompt}])
 
         return response["message"]["content"]

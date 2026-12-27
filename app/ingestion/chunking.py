@@ -1,12 +1,10 @@
-from typing import List, Dict
 import tiktoken
+
 from app.core.config import settings
 from app.core.logging import logger
 
 
-def split_text(text: str,
-               chunk_size: int,
-               chunk_overlap: int) -> List[str]:
+def split_text(text: str, chunk_size: int, chunk_overlap: int) -> list[str]:
 
     # Use tiktoken for token counting
     encoding = tiktoken.get_encoding("cl100k_base")  # GPT-3.5/4 encoding
@@ -30,7 +28,7 @@ def split_text(text: str,
     return chunks
 
 
-def chunk_documents(documents: List[Dict]) -> List[Dict]:
+def chunk_documents(documents: list[dict]) -> list[dict]:
 
     logger.info("Starting document chunking")
 
@@ -41,21 +39,15 @@ def chunk_documents(documents: List[Dict]) -> List[Dict]:
     global_chunk_id = 0
 
     for doc in documents:
-
         text = doc["text"]
         metadata = doc["metadata"]
 
         chunks = split_text(text, chunk_size, chunk_overlap)
 
         for chunk in chunks:
-
-            chunked_docs.append({
-                "text": chunk,
-                "metadata": {
-                    **metadata,
-                    "chunk_id": global_chunk_id
-                }
-            })
+            chunked_docs.append(
+                {"text": chunk, "metadata": {**metadata, "chunk_id": global_chunk_id}}
+            )
             global_chunk_id += 1
 
     logger.info(f"Created {len(chunked_docs)} chunks")

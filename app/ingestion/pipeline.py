@@ -1,13 +1,11 @@
-from app.ingestion.loaders import load_document
+from app.core.logging import logger
 from app.ingestion.chunking import chunk_documents
+from app.ingestion.loaders import load_document
 from app.ingestion.metadata import enrich_metadata
 from app.vectorstore.vectordb import VectorDB
 
-from app.core.logging import logger
-
 
 class IngestionPipeline:
-
     def __init__(self):
 
         logger.info("Initializing ingestion pipeline")

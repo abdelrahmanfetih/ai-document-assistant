@@ -1,9 +1,9 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 import os
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     # Embedding
     EMBEDDING_MODEL: str
 
@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     LLM_MODEL: str
     LLM_PROVIDER: str
 
-    model_config = SettingsConfigDict(env_file=os.path.join(os.path.dirname(__file__), "../../.env"))
+    model_config = SettingsConfigDict(
+        env_file=os.path.join(os.path.dirname(__file__), "../../.env")
+    )
 
 
 settings = Settings()
